@@ -6,6 +6,9 @@
 ## Elevator Pitch / Tagline
 Deterministic IPC Fault-Lab, 60FPS Microkernel Oscilloscope & `mkifs` ISO 26262 Safety Auditor for QNX® SDP 8.0.
 
+## Live Demo Video URL (YouTube Unlisted)
+`https://youtu.be/82AlvdxFqdM`
+
 ## Prize Categories Targeted
 - **Primary Track:** Developer Tooling and Host Tools
 - **Bonus Prize 1:** Best Use of QNX-specific Technologies
