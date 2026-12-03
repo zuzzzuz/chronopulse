@@ -1,0 +1,40 @@
+# ============================================================================
+# ICU Pneumatic Ventilator Controller — PARTIALLY HARDENED IFS IMAGE
+# Target: QNX SDP 8.0 (aarch64le) | Safety Target: IEC 62304 Class C
+# ============================================================================
+
+[virtual=aarch64le,efi +compress] boot = {
+    startup-efi -v
+    # Clean immutable search path, but missing [module=aps] CPU partitioning for UI telemetry
+    PATH=/proc/boot:/bin LD_LIBRARY_PATH=/proc/boot:/lib procnto-smp-instr -mr -P
+}
+
+[+script] startup-script = {
+    display_msg "Booting ICU Ventilator Control Subsystem..."
+
+    slogger2 -U 64k &
+    waitfor /dev/slog2 2
+
+    # Missing High-Availability Manager (ham) guardian for airway pressure loop!
+
+    # Pneumatic Valve Resource Manager running as uid=0 without privilege drop (-u)
+    resmgr_brake_actuator --dev /dev/airway_valve --prio-inherit &
+    waitfor /dev/airway_valve 2
+
+    # WARNING: Safety control loop launched with SCHED_RR (220r) instead of deterministic SCHED_FIFO (220f)
+    on -p 220r aeb_brake_controller --deadline-us 1500 &
+
+    # Cloud HL7 uploader runs as root without APS CPU cap
+    on -p 85f cloud_hl7_sync --endpoint tls://hospital-gw.local &
+}
+
+libc.so
+libslog2.so
+libsecpol.so
+
+[data=c]
+slogger2
+on
+resmgr_brake_actuator
+aeb_brake_controller
+cloud_hl7_sync

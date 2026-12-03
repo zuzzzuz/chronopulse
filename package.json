@@ -1,0 +1,34 @@
+{
+  "name": "chronopulse",
+  "version": "1.0.0",
+  "displayName": "ChronoPulse — Deterministic IPC Fault-Lab & IFS Safety Auditor for QNX® SDP 8.0",
+  "description": "Host-side deterministic microkernel IPC fault-injection oscilloscope, traceprinter/slog2 analyzer, and mkifs (.build) ISO 26262 safety auditor for QNX® SDP 8.0.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "chronopulse": "./dist/cli/chronopulse.js"
+  },
+  "scripts": {
+    "build:client": "node scripts/build_client.mjs",
+    "build": "node scripts/build_client.mjs && tsc -p tsconfig.build.json",
+    "start": "node scripts/build_client.mjs && tsx src/server/index.ts",
+    "dev": "tsx src/server/index.ts",
+    "audit:ifs": "tsx src/cli/chronopulse.ts audit-ifs samples/adas_brake_unsafe.build",
+    "check:rt": "tsx src/cli/chronopulse.ts check-rt --mode storm_hardened --max-p99-us 250",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/ws": "^8.5.13",
+    "esbuild": "^0.24.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

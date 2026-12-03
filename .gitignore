@@ -1,0 +1,12 @@
+node_modules/
+dist/
+public/dist/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+target-qnx8/build/
+target-qnx8/*.o
+target-qnx8/bin/
+
+submission/*.webm

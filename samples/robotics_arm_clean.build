@@ -1,0 +1,55 @@
+# ============================================================================
+# 6-DOF Surgical Robotics Arm Controller — PRODUCTION ASIL-D / CLASS-C CLEAN IFS
+# Target: QNX SDP 8.0 (x86_64) | Hardened Reference Architecture
+# ============================================================================
+
+[virtual=x86_64,bios +compress] boot = {
+    startup-x86 -v
+    [module=aps] PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot:/lib procnto-smp-instr -mr -P
+}
+
+[+script] startup-script = {
+    display_msg "Booting Hardened Surgical Robotics Microkernel Image..."
+
+    # 1. Dedicated slogger2 ring buffers + Security Policy enforcement
+    slogger2 -U 128k &
+    waitfor /dev/slog2 2
+    secpolpush /proc/boot/robotics_secpol.bin
+
+    # 2. Adaptive Partitioning (APS): Guarantee 65% deterministic CPU budget to Safety_RT
+    aps create -b 65 Safety_RT
+    aps create -b 25 Control_IO
+    aps create -b 10 Telemetry_Untrusted
+
+    # 3. High-Availability Manager (ham) self-healing guardian
+    ham &
+    waitfor /dev/ham 2
+
+    # 4. Least-privilege Resource Manager (-u 210:210) with native Neutrino priority inheritance
+    on -Xaps=Safety_RT -u 210:210 -p 240f resmgr_brake_actuator --dev /dev/servo_joint --prio-inherit &
+    waitfor /dev/servo_joint 2
+
+    # 5. Hard Real-Time 1kHz Kinematics & Torque Loop confined in Safety_RT partition
+    on -Xaps=Safety_RT -u 211:211 -p 200f radar_isr_pulser --rate-hz 1000 &
+    on -Xaps=Safety_RT -u 212:212 -p 250f aeb_brake_controller --deadline-us 500 &
+
+    # 6. Untrusted Diagnostics strictly jailed in 10% Telemetry_Untrusted APS partition
+    on -Xaps=Telemetry_Untrusted -u 501:501 -p 40o diag_logger --flush-dev /dev/servo_joint &
+}
+
+libc.so
+libm.so
+libslog2.so
+libsecpol.so
+
+[data=c]
+slogger2
+secpolpush
+aps
+ham
+on
+robotics_secpol.bin
+resmgr_brake_actuator
+radar_isr_pulser
+aeb_brake_controller
+diag_logger

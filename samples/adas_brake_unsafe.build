@@ -1,0 +1,57 @@
+# ============================================================================
+# ADAS Autonomous Emergency Braking (AEB) Zone Controller — UNSAFE IFS IMAGE
+# Target: QNX SDP 8.0 (x86_64 / aarch64le) | Safety Target: ISO 26262 ASIL-D
+# WARNING: Intentionally unhardened sample demonstrating 8 real-world hazards
+# ============================================================================
+
+[virtual=x86_64,bios +compress] boot = {
+    startup-x86 -v
+    # HAZARD 1:Writable /tmp & /data/plugins in PATH/LD_LIBRARY_PATH enables shared-object hijacking
+    # HAZARD 2: procnto-smp-instr missing deterministic priority guard (-P) and mlock flags
+    PATH=/tmp:/data/plugins:/proc/boot:/bin LD_LIBRARY_PATH=/tmp:/proc/boot:/lib procnto-smp-instr -v
+}
+
+[+script] startup-script = {
+    display_msg "Booting ADAS Zone ECU (UNSAFE DEV IMAGE)..."
+
+    # HAZARD 3: No [module=aps] Adaptive Partitioning budget — IVI storm can starve CPU cores!
+    # HAZARD 4: No slogger2 safety buffer daemon started before critical resource managers
+    # HAZARD 5: No High-Availability Manager (ham) watchdog supervising safety actuators
+
+    # Start PCI & shared memory services with global world-writable permissions
+    seedres
+    pci-server --aspace-enable
+
+    # HAZARD 6: Unauthenticated qconn remote debug agent left active in production IFS!
+    qconn port=8000
+
+    # HAZARD 7: Brake Actuator Resource Manager runs as uid=0 (root) AND disables fixed-priority inheritance!
+    resmgr_brake_actuator --dev /dev/aeb_actuator --no-prio-inherit &
+    waitfor /dev/aeb_actuator 2
+
+    # Hard Real-Time 1kHz Radar Pulse Generator & P250 AEB Brake Controller
+    on -p 200f radar_isr_pulser --rate-hz 1000 &
+    on -p 250f aeb_brake_controller --deadline-us 1000 &
+
+    # HAZARD 8: Untrusted Infotainment & Cloud Telemetry running SCHED_FIFO P120 as root without APS cap!
+    on -p 120f ivi_cpu_storm --threads 4 --hog-ms 18 &
+    on -p 15f diag_logger --flush-dev /dev/aeb_actuator &
+}
+
+[type=link] /bin/sh = /proc/boot/ksh
+[type=link] /tmp = /dev/shmem
+
+libc.so
+libm.so
+libslog2.so
+
+[data=c]
+devc-con
+ksh
+on
+qconn
+resmgr_brake_actuator
+radar_isr_pulser
+aeb_brake_controller
+ivi_cpu_storm
+diag_logger
